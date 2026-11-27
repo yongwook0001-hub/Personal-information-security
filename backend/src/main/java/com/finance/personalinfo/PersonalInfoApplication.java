@@ -13,8 +13,4 @@ public class PersonalInfoApplication {
         SpringApplication.run(PersonalInfoApplication.class, args);
     }
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
 }

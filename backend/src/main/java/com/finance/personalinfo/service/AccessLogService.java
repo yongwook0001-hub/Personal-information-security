@@ -1,10 +1,10 @@
 package com.finance.personalinfo.service;
 
+import com.finance.personalinfo.dto.EmployeeAccessLogDTO;
 import com.finance.personalinfo.entity.AccessLog;
-import com.finance.personalinfo.entity.PersonalInfo;
-import com.finance.personalinfo.entity.User;
+import com.finance.personalinfo.entity.AccessLog.ActionType;
+import com.finance.personalinfo.entity.Customer;
 import com.finance.personalinfo.repository.AccessLogRepository;
-import com.finance.personalinfo.repository.PersonalInfoRepository;
 import com.finance.personalinfo.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,29 +17,23 @@ public class AccessLogService {
     
     private final AccessLogRepository accessLogRepository;
     private final UserRepository userRepository;
-    private final PersonalInfoRepository personalInfoRepository;
     
-    public void recordAccess(Integer userId, Integer infoId, String actionType, String reason, String ipAddress) {
-        User user = userRepository.findById(userId)
-            .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        
-        PersonalInfo personalInfo = personalInfoRepository.findById(infoId)
-            .orElseThrow(() -> new IllegalArgumentException("Personal info not found"));
-        
-        AccessLog accessLog = AccessLog.builder()
-            .user(user)
-            .personalInfo(personalInfo)
-            .customer(personalInfo.getCustomer())
-            .actionType(AccessLog.ActionType.valueOf(actionType))
-            .accessReason(reason)
-            .ipAddress(ipAddress)
-            .accessedAt(LocalDateTime.now())
-            .build();
-        
-        accessLogRepository.save(accessLog);
+    public void recordAccess(Customer customer, Integer userId, ActionType action, String reason) {
+        recordAccess(customer, userId, action, reason, null);
     }
-    
-    public List<AccessLog> getUserAccessLogs(Integer userId) {
-        return accessLogRepository.findRecentAccessLogs(userId, LocalDateTime.now().minusDays(30));
+
+    public void recordAccess(Customer customer, Integer userId, ActionType action, String reason, String changedFields) {
+        recordAccess(customer, userId, action, reason, changedFields, null);
+    }
+
+    public void recordAccess(Customer customer, Integer userId, ActionType action, String reason, String changedFields, Integer approvedBy) {
+        accessLogRepository.save(AccessLog.builder().user(userRepository.getReferenceById(userId))
+            .customer(customer).actionType(action).accessReason(reason).changedFields(changedFields)
+            .approvedBy(approvedBy == null ? null : userRepository.getReferenceById(approvedBy))
+            .accessedAt(LocalDateTime.now()).build());
+    }
+
+    public List<EmployeeAccessLogDTO> getUserAccessLogs(Integer userId, int days) {
+        return accessLogRepository.findRecentAccessLogs(userId, LocalDateTime.now().toLocalDate().minusDays(days - 1L).atStartOfDay());
     }
 }

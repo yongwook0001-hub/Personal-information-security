@@ -16,7 +16,6 @@ SELECT
     u.user_id,
     u.username AS employee_username,
     u.name AS employee_name,
-    u.department,
     c.customer_id,
     c.name AS customer_name,
     c.phone,
@@ -46,7 +45,6 @@ SELECT
     u.user_id,
     u.username,
     u.name,
-    u.department,
     u.position,
     u.role,
     COUNT(a.log_id) AS total_access_count,
@@ -60,7 +58,7 @@ FROM Users u
 LEFT JOIN AccessLogs a ON u.user_id = a.user_id
     AND DATE(a.accessed_at) = CURDATE()
 WHERE u.is_active = TRUE
-GROUP BY u.user_id, u.username, u.name, u.department, u.position, u.role;
+GROUP BY u.user_id, u.username, u.name, u.position, u.role;
 
 -- ============================================================================
 -- 뷰 3: PendingDeletionRequests (파기 대기 건수)
@@ -78,7 +76,6 @@ SELECT
     t.sensitivity_level,
     u.username AS requested_by_username,
     u.name AS requested_by_name,
-    u.department,
     d.deletion_reason,
     DATEDIFF(CURDATE(), DATE(d.requested_at)) AS days_pending,
     d.status
@@ -101,7 +98,6 @@ SELECT
     a.user_id,
     u.username,
     u.name,
-    u.department,
     a.audit_period_start,
     a.audit_period_end,
     a.audit_type,
@@ -109,7 +105,6 @@ SELECT
     JSON_EXTRACT(a.alert_flags, '$.excessive_access') AS excessive_access,
     JSON_EXTRACT(a.alert_flags, '$.abnormal_time') AS abnormal_time,
     JSON_EXTRACT(a.alert_flags, '$.rapid_access') AS rapid_access,
-    JSON_EXTRACT(a.alert_flags, '$.cross_department') AS cross_department,
     a.audit_notes,
     a.audited_at,
     auditor.name AS audited_by_name
@@ -150,7 +145,6 @@ SELECT
     a.user_id,
     u.username,
     u.name,
-    u.department,
     a.accessed_at,
     HOUR(a.accessed_at) AS hour_of_day,
     DATE(a.accessed_at) AS access_date,
@@ -177,7 +171,6 @@ SELECT
     a.user_id,
     u.username,
     u.name,
-    u.department,
     a.accessed_at,
     c.name AS customer_name,
     t.type_name AS info_type,
@@ -185,7 +178,6 @@ SELECT
     CASE
         WHEN HOUR(a.accessed_at) < 8 OR HOUR(a.accessed_at) >= 18 THEN '야간 접근'
         WHEN DAYNAME(a.accessed_at) IN ('Saturday', 'Sunday') THEN '휴일 접근'
-        WHEN u.department != (SELECT department FROM Customers WHERE customer_id = a.customer_id LIMIT 1) THEN '부서외 접근'
         ELSE '기타'
     END AS risk_category,
     CASE

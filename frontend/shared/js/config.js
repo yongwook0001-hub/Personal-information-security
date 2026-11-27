@@ -16,7 +16,7 @@
 window.APP_CONFIG = {
     /** true  → 브라우저 안의 가상 서버(mock-server.js)가 응답 (DB 없이 시연 가능)
      *  false → API_BASE_URL 로 실제 HTTP 요청 */
-    USE_MOCK: true,
+    USE_MOCK: false,
 
     /** 실제 백엔드 주소 (USE_MOCK=false 일 때만 사용) */
     API_BASE_URL: 'http://localhost:8080/api',

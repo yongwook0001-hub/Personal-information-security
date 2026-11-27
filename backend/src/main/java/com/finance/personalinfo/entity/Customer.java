@@ -1,8 +1,9 @@
 package com.finance.personalinfo.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "Customers", indexes = {
@@ -15,20 +16,28 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class Customer {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer customerId;
-    
+
     @Column(nullable = false, length = 100)
+    @JsonIgnore
     private String name;
-    
+
+    @Column(nullable = false)
+    @JsonIgnore
+    private LocalDate birthDate;
+
     @Column(length = 20)
+    @JsonIgnore
     private String phone;
-    
-    @Column(length = 255)
-    private String address;
-    
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime registeredAt = LocalDateTime.now();
+
+    @Column(nullable = false)
+    private boolean deleted;
+
+    @Version
+    @Column(nullable = false)
+    private long rowVersion;
+
 }

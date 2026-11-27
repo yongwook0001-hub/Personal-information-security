@@ -2,12 +2,13 @@ package com.finance.personalinfo.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Audits", indexes = {
     @Index(name = "idx_user", columnList = "user_id"),
-    @Index(name = "idx_audit_type", columnList = "audit_type"),
     @Index(name = "idx_audited_at", columnList = "audited_at")
 })
 @Getter
@@ -25,21 +26,10 @@ public class Audit {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
     
-    @Column
-    private LocalDateTime auditPeriodStart;
-    
-    @Column
-    private LocalDateTime auditPeriodEnd;
-    
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AuditType auditType = AuditType.ROUTINE;
-    
-    @Column
-    private Integer accessCount = 0;
-    
-    @Column(columnDefinition = "JSON")
-    private String alertFlags;
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 32)
+    private AuditAction action;
     
     @Column(columnDefinition = "LONGTEXT")
     private String auditNotes;
@@ -48,10 +38,11 @@ public class Audit {
     private LocalDateTime auditedAt = LocalDateTime.now();
     
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "audited_by", nullable = false)
+    @JoinColumn(name = "audited_by")
     private User auditedBy;
     
-    public enum AuditType {
-        ROUTINE, ALERT, INVESTIGATION
+    public enum AuditAction {
+        AUTO_BLOCK, APPROVE_AND_EXECUTE, KEEP_BLOCKED, EXECUTION_FAILED,
+        ACCESS_RESTORED, ACCESS_SUSPENDED, EMPLOYEE_REMOVED, LEGACY
     }
 }

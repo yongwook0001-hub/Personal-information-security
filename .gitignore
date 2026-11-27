@@ -1,0 +1,12 @@
+
+# Build files
+backend/target/
+backend/error.log
+
+# Local environment
+.env
+.env.*
+
+# Local Spring settings and generated classpath
+/backend/pims-local.yml
+/backend/classpath.txt

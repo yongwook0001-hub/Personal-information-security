@@ -1,0 +1,3 @@
+USE personal_info_system;
+
+ALTER TABLE Users ADD COLUMN retired BOOLEAN NOT NULL DEFAULT FALSE;

@@ -38,7 +38,7 @@ public class JwtProvider {
     public boolean validateToken(String token) {
         try {
             SecretKey key = Keys.hmacShaKeyFor(secretKey.getBytes());
-            Jwts.parserBuilder()
+            Jwts.parser()
                 .setSigningKey(key)
                 .build()
                 .parseClaimsJws(token);
@@ -50,7 +50,7 @@ public class JwtProvider {
 
     public Claims getClaimsFromToken(String token) {
         SecretKey key = Keys.hmacShaKeyFor(secretKey.getBytes());
-        return Jwts.parserBuilder()
+        return Jwts.parser()
             .setSigningKey(key)
             .build()
             .parseClaimsJws(token)

@@ -24,7 +24,6 @@ BEGIN
     DECLARE v_access_count INT;
     DECLARE v_abnormal_time BOOLEAN;
     DECLARE v_rapid_access BOOLEAN;
-    DECLARE v_cross_department BOOLEAN;
     DECLARE v_admin_id INT;
     DECLARE v_existing_audit INT;
     DECLARE v_flag_json JSON;
@@ -48,15 +47,6 @@ BEGIN
     AND accessed_at >= DATE_SUB(NOW(), INTERVAL 1 MINUTE);
     SET v_rapid_access = (v_rapid_access >= 3);
 
-    -- 부서 외 고객정보 접근 여부
-    SELECT COUNT(*) INTO v_cross_department
-    FROM Users u
-    JOIN Customers c ON TRUE
-    WHERE u.user_id = NEW.user_id
-    AND c.customer_id = NEW.customer_id
-    AND u.department != c.address; -- 부서 정보가 명시되지 않았으므로 주소로 대체 (실제로는 고객의 부서 정보 필요)
-    SET v_cross_department = (v_cross_department > 0);
-
     -- ADMIN 계정 조회
     SELECT user_id INTO v_admin_id
     FROM Users
@@ -68,7 +58,6 @@ BEGIN
         'excessive_access', IF(v_access_count > 50, TRUE, FALSE),
         'abnormal_time', v_abnormal_time,
         'rapid_access', v_rapid_access,
-        'cross_department', v_cross_department,
         'trigger_time', NOW()
     );
 

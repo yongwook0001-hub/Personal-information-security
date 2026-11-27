@@ -1,26 +1,29 @@
 spring:
+  config:
+    import: "optional:file:./pims-local.yml"
   application:
     name: personal-info-system
   datasource:
-    url: jdbc:mysql://localhost:3306/personal_info_system?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    url: jdbc:mysql://localhost:3306/personal_info_system?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
     username: root
-    password: root
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: validate
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
+        physical_naming_strategy: com.finance.personalinfo.config.CustomPhysicalNamingStrategy
+        dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
   jackson:
     default-property-inclusion: non_null
-
 server:
+  address: 127.0.0.1
   port: 8080
 
 jwt:
-  secret: mySecretKeyForPersonalInfoSystem2024
+  secret: ${PIMS_JWT_SECRET}
   expiration: 86400000
 
 logging:

@@ -223,7 +223,7 @@
 - 수정 불가능한 로그 (Append-only)
 
 ✅ **데이터 보호**
-- 개인정보 암호화 저장
+- 고객정보 화면 마스킹
 - HTTPS 통신
 - 비밀번호 해시 (bcrypt/argon2)
 
@@ -234,43 +234,58 @@
 
 ---
 
-## 💻 개발 환경 설정
+## 로컬 실행
 
-### 필수 소프트웨어
-- Java 21 JDK
-- MySQL 8.0.x
-- IntelliJ IDEA (또는 VS Code)
-- Git
+Java 21, Maven, MySQL 8.0, Python 3가 필요합니다. 저장소를 clone 또는 pull한 뒤 아래 순서로 실행합니다.
 
-### 설치 및 실행
+### 1. MySQL 초기화
 
-#### 1. 데이터베이스 초기화
-```bash
-mysql -u root -p < database_schema.sql
-mysql -u root -p < sample_data.sql
+새 로컬 DB는 MySQL Workbench에서 `database/01_schema.sql`, `database/02_sample_data.sql` 순서로 실행합니다. 첫 파일에는 `DROP DATABASE`가 포함되어 있으므로, 기존 팀원 DB에 저장된 데이터를 유지해야 하면 실행하지 마세요. 기존 DB는 아직 적용되지 않은 `database/07_migrate_employee_customer_actions.sql`부터 `database/14_migrate_remove_unused_columns.sql`까지 순서대로 적용합니다.
+
+샘플 SQL에는 데모 계정, 샘플 고객 10명, 샘플 기록이 들어 있습니다. 개인 PC의 DB와 엑셀은 저장소에 포함되지 않습니다.
+
+### 2. 로컬 설정 및 백엔드 실행
+
+`backend/pims-local.yml`을 만든 뒤 아래 값을 설정합니다. 이 파일은 Git에서 제외됩니다.
+
+```yaml
+spring:
+  datasource:
+    username: root
+    password: "본인 MySQL 비밀번호"
+jwt:
+  secret: "JWT 서명 키"
 ```
 
-#### 2. 백엔드 실행
-```bash
+PowerShell에서 아래 블록으로 JWT 키를 생성할 수 있습니다.
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+[Convert]::ToBase64String($bytes)
+```
+
+저장소 루트의 터미널에서 실행합니다.
+
+```powershell
 cd backend
-mvn clean install
 mvn spring-boot:run
 ```
 
-#### 3. 프론트엔드 실행
-```bash
-# 직원용
-open frontend/employee/index.html  (또는 localhost:8080/employee/)
+### 3. 프런트엔드 실행 및 확인
 
-# 관리자용
-open frontend/admin/index.html     (또는 localhost:8080/admin/)
+저장소 루트에서 별도 터미널을 열어 실행합니다.
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1 --directory frontend
 ```
 
-#### 4. 테스트
-```bash
-# 로그인 테스트
-사용자명: emp001 / 비밀번호: password (또는 admin / password)
-```
+- [직원 포털](http://127.0.0.1:8000/employee/)에서 `emp001` / `password`로 로그인하고 **고객 조회**에서 샘플 고객이 표시되는지 확인합니다.
+- [관리자 포털](http://127.0.0.1:8000/admin/)에서 `admin` / `password`로 로그인하고 **접근 기록** 또는 **고객별 조회**를 확인합니다.
+
+백엔드는 로컬 8080번 포트를 사용합니다. 위 계정은 샘플 SQL로 생성한 로컬 데모 계정입니다.
 
 ---
 

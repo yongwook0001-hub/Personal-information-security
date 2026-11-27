@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
     @Index(name = "idx_user", columnList = "user_id"),
     @Index(name = "idx_customer", columnList = "customer_id"),
     @Index(name = "idx_accessed_at", columnList = "accessed_at"),
-    @Index(name = "idx_info", columnList = "info_id"),
     @Index(name = "idx_composite", columnList = "user_id, accessed_at")
 })
 @Getter
@@ -28,11 +27,7 @@ public class AccessLog {
     private User user;
     
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "info_id", nullable = false)
-    private PersonalInfo personalInfo;
-    
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", nullable = false)
+    @JoinColumn(name = "customer_id")
     private Customer customer;
     
     @Enumerated(EnumType.STRING)
@@ -45,13 +40,20 @@ public class AccessLog {
     @Column(nullable = false, updatable = false)
     private LocalDateTime accessedAt = LocalDateTime.now();
     
-    @Column(length = 45)
-    private String ipAddress;
+    @Column(length = 100)
+    private String changedFields;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by")
+    private User approvedBy;
     
-    @Column(length = 255)
-    private String deviceInfo;
-    
+    @Column(nullable = false)
+    private boolean blocked;
+
+    @Column(nullable = false)
+    private boolean simulatedOffHours;
+
     public enum ActionType {
-        VIEW, EDIT, DELETE
+        VIEW, EDIT, DELETE, DOWNLOAD, CREATE
     }
 }

@@ -43,3 +43,34 @@
 .val--deleted { color: var(--ink-3); text-decoration: line-through; }
 
 .rules { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: .88rem; display: flex; flex-direction: column; gap: 4px; }
+
+/* 고객 목록 정렬 버튼 */
+.sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    border: none;
+    background: transparent;
+
+    padding: 4px 0;
+
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.sort-btn:hover {
+    color: #2563eb;
+}
+
+.sort-icon {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.sort-btn:hover .sort-icon {
+    color: #2563eb;
+}

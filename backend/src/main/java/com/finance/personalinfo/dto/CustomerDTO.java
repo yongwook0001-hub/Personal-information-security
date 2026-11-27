@@ -1,7 +1,8 @@
 package com.finance.personalinfo.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -11,7 +12,8 @@ import java.time.LocalDateTime;
 public class CustomerDTO {
     private Integer customerId;
     private String name;
+    private LocalDate birthDate;
     private String phone;
-    private String address;
-    private LocalDateTime registeredAt;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String reason;
 }

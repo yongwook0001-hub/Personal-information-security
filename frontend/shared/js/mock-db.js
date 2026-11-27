@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    const STORAGE_KEY = 'pims_mock_db_v1';
+    const STORAGE_KEY = 'pims_mock_db_v3';
 
     /* ------------------------------------------------------------------
      * 공통 유틸
@@ -61,31 +61,6 @@
      * 기준 데이터 (코드 테이블 성격)
      * ------------------------------------------------------------------ */
 
-    /** PersonalInfoTypes — 02_sample_data.sql 의 INSERT 순서와 같은 ID */
-    const INFO_TYPES = [
-        { infoTypeId: 1, typeName: '주민번호',     sensitivityLevel: 5, description: '고도로 민감한 개인식별정보' },
-        { infoTypeId: 2, typeName: '여권번호',     sensitivityLevel: 4, description: '국제 신분증' },
-        { infoTypeId: 3, typeName: '운전면허번호', sensitivityLevel: 4, description: '신분증' },
-        { infoTypeId: 4, typeName: '신용카드번호', sensitivityLevel: 5, description: '금융 정보' },
-        { infoTypeId: 5, typeName: '계좌번호',     sensitivityLevel: 5, description: '금융 정보' },
-        { infoTypeId: 6, typeName: '생년월일',     sensitivityLevel: 3, description: '기본 개인정보' },
-        { infoTypeId: 7, typeName: '전자우편주소', sensitivityLevel: 2, description: '연락처' },
-        { infoTypeId: 8, typeName: '직업',         sensitivityLevel: 2, description: '기본 개인정보' },
-    ];
-
-    /**
-     * 부서별 '업무상 접근 가능한' 개인정보 유형 (이상탐지 cross_department 규칙에 사용)
-     *  - 이 범위를 벗어난 정보를 열람하면 "업무 범위 밖 접근"으로 탐지됩니다.
-     *  - 실제 백엔드로 옮길 때는 별도 테이블 또는 설정값으로 관리하면 됩니다.
-     */
-    const DEPT_SCOPE = {
-        '영업팀':       ['신용카드번호', '계좌번호', '생년월일', '전자우편주소', '직업'],
-        '고객팀':       ['주민번호', '계좌번호', '생년월일', '전자우편주소', '직업'],
-        '대출팀':       ['주민번호', '운전면허번호', '계좌번호', '생년월일', '직업'],
-        '콜센터':       ['생년월일', '전자우편주소', '직업'],
-        '리스크관리팀': INFO_TYPES.map((t) => t.typeName),
-        '감시팀':       INFO_TYPES.map((t) => t.typeName),
-    };
 
     /** 직원이 고르는 접근 사유 프리셋 (직원 화면 모달과 공유) */
     const REASON_PRESETS = [
@@ -117,7 +92,6 @@
             username: r[0],
             password: 'password',              // 목 전용 (실제 DB는 bcrypt 해시)
             name: r[1],
-            department: r[2],
             position: r[3],
             email: `${r[0]}@company.com`,
             role: r[4],
@@ -127,217 +101,355 @@
     }
 
     function buildCustomers() {
-        // 02_sample_data.sql 10명 + 06_additional_sample_data.sql 17명
+        // 02_sample_data.sql 10명 + 06_additional_sample_data.sql 200명
         const rows = [
-            ['홍길동', '010-1111-2222', '서울시 강남구 테헤란로 123'],
-            ['이순신', '010-2222-3333', '서울시 종로구 종로 456'],
-            ['유관순', '010-3333-4444', '대전시 중구 대종로 789'],
-            ['강감찬', '010-4444-5555', '경주시 황성동 대릉원로 321'],
-            ['세종대왕', '010-5555-6666', '서울시 중구 세종대로 654'],
-            ['이황', '010-6666-7777', '경주시 안강읍 도리사길 987'],
-            ['다산정약용', '010-7777-8888', '경기도 남양주시 조안읍 541'],
-            ['신사임당', '010-8888-9999', '강릉시 죽헌길 852'],
-            ['장보고', '010-9999-0000', '전라남도 완도군 완도읍 369'],
-            ['이순지', '010-0000-1111', '서울시 마포구 희우정로 147'],
-            ['김철수', '010-1001-1001', '서울시 강남구'],
-            ['이영희', '010-1002-1002', '서울시 송파구'],
-            ['박민수', '010-1003-1003', '서울시 강동구'],
-            ['최서현', '010-1004-1004', '서울시 강서구'],
-            ['정재훈', '010-1005-1005', '서울시 마포구'],
-            ['허진우', '010-1006-1006', '서울시 종로구'],
-            ['배은정', '010-1007-1007', '서울시 중구'],
-            ['신민준', '010-1008-1008', '서울시 도봉구'],
-            ['윤채원', '010-1009-1009', '서울시 노원구'],
-            ['조혁진', '010-1010-1010', '서울시 양천구'],
-            ['장혜진', '010-1011-1011', '부산시 해운대구'],
-            ['이준호', '010-1012-1012', '부산시 중앙구'],
-            ['김지연', '010-1013-1013', '부산시 사상구'],
-            ['박소연', '010-1014-1014', '부산시 연제구'],
-            ['우진호', '010-1015-1015', '대구시 중구'],
-            ['홍지은', '010-1016-1016', '대구시 동구'],
-            ['오준영', '010-1017-1017', '대구시 북구'],
+            ['홍길동', '010-1111-2222', '1985-03-12'],
+            ['이순신', '010-2222-3333', '1978-07-21'],
+            ['유관순', '010-3333-4444', '1992-11-05'],
+            ['강감찬', '010-4444-5555', '1969-01-30'],
+            ['세종대왕', '010-5555-6666', '1981-05-15'],
+            ['이황', '010-6666-7777', '1975-09-09'],
+            ['다산정약용', '010-7777-8888', '1988-02-18'],
+            ['신사임당', '010-8888-9999', '1990-12-25'],
+            ['장보고', '010-9999-0000', '1983-06-03'],
+            ['이순지', '010-0000-1111', '1995-04-27'],
+            ['홍주원', '010-8741-3038', '1990-07-28'],
+            ['한예은', '010-3796-3830', '2002-02-24'],
+            ['최채은', '010-4389-8730', '1988-01-14'],
+            ['조준혁', '010-3769-4608', '1986-11-12'],
+            ['류준영', '010-6692-8993', '1998-09-26'],
+            ['조서희', '010-6798-7673', '2005-09-23'],
+            ['한승현', '010-8724-2174', '1982-11-01'],
+            ['신하준', '010-9206-7626', '1993-05-16'],
+            ['최서아', '010-6420-1848', '1997-10-04'],
+            ['조주원', '010-2641-3377', '1988-03-01'],
+            ['강하람', '010-3247-4011', '1987-07-30'],
+            ['박세아', '010-7180-9931', '1992-12-13'],
+            ['송민준', '010-8971-3011', '1980-03-25'],
+            ['장예은', '010-9157-2549', '1994-12-13'],
+            ['서준혁', '010-0545-9638', '2000-09-09'],
+            ['정정우', '010-1570-0128', '2000-05-31'],
+            ['황지환', '010-3814-8416', '2004-12-03'],
+            ['서하린', '010-8040-4069', '1994-01-01'],
+            ['조채원', '010-2648-9551', '2002-12-29'],
+            ['안선우', '010-6992-4480', '1986-03-26'],
+            ['송소연', '010-2559-0141', '2005-03-17'],
+            ['류성현', '010-1250-8883', '2001-01-21'],
+            ['안규민', '010-2103-8651', '2005-06-03'],
+            ['오아린', '010-4314-2733', '1995-12-18'],
+            ['이서진', '010-6070-8101', '1984-06-21'],
+            ['조서윤', '010-1807-6067', '1986-01-19'],
+            ['신건우', '010-3316-6365', '1989-06-22'],
+            ['임도현', '010-2699-7511', '1999-11-11'],
+            ['임서윤', '010-0354-4802', '1990-12-27'],
+            ['안재민', '010-6138-7361', '1992-10-02'],
+            ['권지훈', '010-1017-2931', '2000-03-05'],
+            ['홍수연', '010-8264-1765', '2000-09-13'],
+            ['김준혁', '010-4267-2094', '1991-09-15'],
+            ['서현준', '010-0138-9516', '2004-01-01'],
+            ['박소율', '010-3188-3814', '1995-12-10'],
+            ['신재윤', '010-3798-1407', '2004-03-07'],
+            ['신서준', '010-1026-7750', '1991-08-21'],
+            ['최하윤', '010-9019-1208', '1988-05-16'],
+            ['신민지', '010-2740-7600', '1985-02-11'],
+            ['정예린', '010-7224-4347', '1999-01-05'],
+            ['박지훈', '010-5725-5685', '1991-04-03'],
+            ['장도현', '010-6158-9195', '1995-03-09'],
+            ['서서연', '010-1663-0081', '1988-07-24'],
+            ['권건우', '010-5408-9078', '1989-04-10'],
+            ['신주아', '010-9205-0975', '2001-08-24'],
+            ['서정현', '010-7671-0916', '1992-10-02'],
+            ['박주원', '010-7385-7204', '1996-11-26'],
+            ['한주원', '010-5680-7447', '2003-01-29'],
+            ['한서진', '010-3111-3375', '1981-04-14'],
+            ['홍가온', '010-1750-4240', '1988-02-09'],
+            ['장유빈', '010-6725-4425', '1993-05-19'],
+            ['정윤아', '010-4876-4308', '1990-07-18'],
+            ['신하준', '010-0683-9099', '2005-09-27'],
+            ['박서연', '010-2668-7332', '1998-09-28'],
+            ['김서진', '010-1491-9656', '1996-12-23'],
+            ['송승현', '010-6457-8341', '1985-08-01'],
+            ['강나은', '010-3532-0016', '1989-09-07'],
+            ['송도영', '010-4372-0607', '1994-01-16'],
+            ['임유진', '010-8615-8359', '2000-01-05'],
+            ['한하린', '010-9624-5548', '1988-02-03'],
+            ['송현서', '010-4581-8324', '1982-10-22'],
+            ['신건우', '010-3834-5240', '1992-02-27'],
+            ['윤규민', '010-6274-4708', '1998-10-25'],
+            ['서민서', '010-7872-1740', '1995-11-22'],
+            ['이혜원', '010-7818-6779', '1995-04-27'],
+            ['윤수민', '010-6072-6516', '1998-05-29'],
+            ['김지윤', '010-2272-9194', '1997-12-27'],
+            ['조수현', '010-4619-2236', '1991-02-03'],
+            ['한지은', '010-8602-7287', '1994-12-09'],
+            ['류유진', '010-6129-0481', '1983-08-07'],
+            ['강성준', '010-3032-1698', '1986-07-28'],
+            ['신예지', '010-3836-0805', '1980-03-07'],
+            ['서승준', '010-7890-0763', '1986-01-09'],
+            ['김찬우', '010-7863-0766', '2003-08-03'],
+            ['한다현', '010-9200-4965', '1999-07-04'],
+            ['안다인', '010-2349-5676', '1993-10-25'],
+            ['한정현', '010-2975-1405', '1983-07-17'],
+            ['임수빈', '010-4926-7611', '1980-08-10'],
+            ['조태민', '010-2735-2549', '1985-09-17'],
+            ['강현준', '010-9999-5308', '2005-02-27'],
+            ['신현우', '010-1630-9697', '1983-03-10'],
+            ['윤성준', '010-9975-7752', '1990-01-16'],
+            ['임준혁', '010-7667-8008', '1991-02-13'],
+            ['강지훈', '010-5988-4021', '1992-10-14'],
+            ['류나은', '010-1794-2854', '2004-06-19'],
+            ['홍하영', '010-5618-5754', '1984-01-22'],
+            ['권수연', '010-8824-6607', '2002-12-23'],
+            ['안예지', '010-4640-0204', '1993-05-09'],
+            ['정태민', '010-8219-3765', '1989-02-14'],
+            ['정수민', '010-3970-8060', '2005-12-09'],
+            ['이규민', '010-2382-6187', '1981-09-16'],
+            ['류예린', '010-0309-1529', '2004-01-12'],
+            ['황서아', '010-0149-4431', '1989-10-04'],
+            ['이주원', '010-5059-3822', '1981-09-21'],
+            ['장하영', '010-5885-3628', '1983-10-27'],
+            ['임지아', '010-2791-9736', '1997-10-01'],
+            ['정소연', '010-6446-1060', '1991-06-27'],
+            ['홍서희', '010-6641-3153', '1980-03-24'],
+            ['한재원', '010-4167-0318', '1992-10-12'],
+            ['강지호', '010-6611-1477', '1995-07-04'],
+            ['윤지아', '010-3536-9499', '1993-05-31'],
+            ['송태현', '010-1334-6322', '2005-02-15'],
+            ['윤현서', '010-2630-7005', '1984-10-18'],
+            ['강윤서', '010-1662-7289', '1998-09-25'],
+            ['이재현', '010-9731-6207', '1989-10-28'],
+            ['한지유', '010-6629-6292', '2005-04-24'],
+            ['김윤아', '010-6164-4658', '1992-09-11'],
+            ['안승현', '010-1320-5963', '1989-05-17'],
+            ['강소율', '010-9851-0915', '1982-08-11'],
+            ['신유빈', '010-3440-3720', '1988-07-01'],
+            ['권준우', '010-7295-9280', '2003-05-16'],
+            ['안정민', '010-3517-6201', '1993-10-25'],
+            ['최승준', '010-9226-7506', '1981-11-04'],
+            ['황다인', '010-6687-9465', '2002-09-25'],
+            ['조유진', '010-0689-0548', '1991-01-30'],
+            ['최예린', '010-2145-7146', '1983-06-29'],
+            ['윤다현', '010-7008-8468', '1993-04-20'],
+            ['권성준', '010-5951-9664', '1987-06-18'],
+            ['김예준', '010-2594-2873', '1990-04-14'],
+            ['김다인', '010-2100-2734', '1982-07-30'],
+            ['서민혁', '010-7780-2604', '1985-02-28'],
+            ['임지민', '010-4991-0189', '2004-02-21'],
+            ['최민재', '010-9828-1241', '1981-05-30'],
+            ['최준혁', '010-3101-2000', '1987-10-12'],
+            ['서세아', '010-4682-8164', '2002-04-26'],
+            ['신다인', '010-3951-2822', '1988-11-30'],
+            ['홍다은', '010-1074-5653', '1990-06-02'],
+            ['안하은', '010-3834-1215', '1987-06-15'],
+            ['최태현', '010-2182-9122', '1986-04-28'],
+            ['최서윤', '010-6743-4952', '1980-11-18'],
+            ['윤규민', '010-5550-2582', '1980-02-10'],
+            ['조지훈', '010-9614-9618', '1981-10-12'],
+            ['임성준', '010-6763-7149', '2005-11-11'],
+            ['임유준', '010-1781-9144', '1994-04-27'],
+            ['최서아', '010-8804-1221', '1985-05-25'],
+            ['서예은', '010-2907-5495', '1994-06-28'],
+            ['정수현', '010-8357-6156', '1987-09-05'],
+            ['안주아', '010-9274-0896', '1980-03-16'],
+            ['조현준', '010-6053-2421', '1995-07-16'],
+            ['홍하람', '010-8992-8492', '1983-02-22'],
+            ['임성준', '010-9061-5096', '1999-07-24'],
+            ['장예나', '010-0381-1373', '1993-08-17'],
+            ['한준우', '010-3955-3749', '1992-01-24'],
+            ['이정우', '010-4825-4062', '2003-11-22'],
+            ['강가온', '010-0168-6776', '1990-11-26'],
+            ['김시우', '010-4633-7392', '1997-12-03'],
+            ['송지호', '010-2065-6809', '1995-03-21'],
+            ['권지은', '010-4377-9091', '1984-06-11'],
+            ['서은지', '010-8667-3822', '1980-04-30'],
+            ['강보민', '010-8327-7265', '1993-09-29'],
+            ['황동현', '010-3565-0450', '2005-02-05'],
+            ['정윤아', '010-1223-9955', '1990-01-14'],
+            ['서예지', '010-8022-8755', '1991-12-15'],
+            ['한주아', '010-0182-7880', '2005-07-24'],
+            ['신선우', '010-3546-6202', '1999-04-07'],
+            ['오준우', '010-6573-4103', '1998-02-21'],
+            ['황승우', '010-8517-6586', '1986-08-16'],
+            ['송하윤', '010-1516-2984', '1998-05-21'],
+            ['한재민', '010-0212-3199', '1999-11-29'],
+            ['강윤아', '010-9594-9288', '2001-11-05'],
+            ['박정우', '010-8982-1916', '1991-05-15'],
+            ['윤지윤', '010-4238-5417', '1994-11-07'],
+            ['이주원', '010-3951-3349', '1988-06-17'],
+            ['황소연', '010-3583-5332', '2001-06-17'],
+            ['김정현', '010-8045-3750', '1984-09-18'],
+            ['정규민', '010-1632-7472', '1989-09-11'],
+            ['홍규민', '010-2237-2408', '1996-10-04'],
+            ['조지유', '010-2686-1365', '1999-08-08'],
+            ['안하은', '010-4902-5467', '2001-04-12'],
+            ['강도영', '010-3769-8971', '1988-08-14'],
+            ['장소연', '010-3763-3666', '2003-08-10'],
+            ['정현서', '010-8055-9967', '1986-12-08'],
+            ['이찬우', '010-9969-9763', '1993-05-25'],
+            ['권시은', '010-0417-9548', '1995-01-10'],
+            ['윤승민', '010-1850-1381', '1997-12-14'],
+            ['서지유', '010-3100-3469', '1997-08-04'],
+            ['이서윤', '010-7335-3476', '1981-07-07'],
+            ['박지우', '010-0825-5071', '1990-05-10'],
+            ['윤시우', '010-7549-8048', '1981-06-06'],
+            ['신주원', '010-2171-5361', '2001-04-19'],
+            ['권지민', '010-6120-7049', '1990-07-02'],
+            ['이서윤', '010-5183-4591', '2005-11-15'],
+            ['오준서', '010-6281-9616', '1997-01-12'],
+            ['안현우', '010-0544-0860', '1995-07-31'],
+            ['윤도윤', '010-7451-9493', '1981-02-17'],
+            ['정서윤', '010-5370-1054', '2003-11-19'],
+            ['김지유', '010-1745-9935', '1986-08-21'],
+            ['강수현', '010-1785-4793', '1992-07-30'],
+            ['장하윤', '010-4523-0370', '1994-01-22'],
+            ['안다은', '010-1055-1279', '1996-12-29'],
+            ['서동현', '010-2376-4199', '1980-04-17'],
+            ['임주원', '010-1289-8956', '1998-04-08'],
+            ['서예린', '010-6383-2588', '1987-04-13'],
+            ['장지유', '010-2490-9472', '2000-02-18'],
+            ['서수아', '010-4367-1314', '1984-09-19'],
+            ['권서진', '010-3680-3630', '1993-03-24'],
+            ['최유진', '010-0935-4979', '1990-09-03'],
+            ['권준영', '010-1741-7746', '1982-06-21'],
+            ['윤도영', '010-5695-6523', '1982-04-27'],
+            ['황서준', '010-3569-1167', '1995-03-16'],
         ];
         return rows.map((r, i) => ({
             customerId: i + 1,
             name: r[0],
             phone: r[1],
-            address: r[2],
-            registeredAt: toLocalISO(at(700 - i * 20, 10, 0)),
+            birthDate: r[2],
+            registeredAt: toLocalISO(at(700 - Math.floor(i * 690 / rows.length), 10, 0)),
         }));
     }
 
-    /** 유형별 가짜 원문 값 생성 (실존하지 않는 형식의 더미 값) */
-    function fakeValue(typeName, cust, rand) {
-        const n = (len) => Array.from({ length: len }, () => Math.floor(rand() * 10)).join('');
-        const yy = 60 + Math.floor(rand() * 40);
-        const mm = pad(1 + Math.floor(rand() * 12));
-        const dd = pad(1 + Math.floor(rand() * 28));
-        switch (typeName) {
-            case '주민번호':     return `${yy}${mm}${dd}-${1 + Math.floor(rand() * 2)}${n(6)}`;
-            case '여권번호':     return `M${n(8)}`;
-            case '운전면허번호': return `${pad(11 + Math.floor(rand() * 17))}-${n(2)}-${n(6)}-${n(2)}`;
-            case '신용카드번호': return `9410-${n(4)}-${n(4)}-${n(4)}`;
-            case '계좌번호':     return `110-${n(3)}-${n(6)}`;
-            case '생년월일':     return `19${yy}-${mm}-${dd}`;
-            case '전자우편주소': return `customer${cust.customerId}@example.com`;
-            case '직업':         return ['회사원', '자영업', '공무원', '교사', '프리랜서', '연구원'][Math.floor(rand() * 6)];
-            default:             return n(8);
-        }
-    }
-
-    function buildPersonalInfo(customers, rand) {
-        const list = [];
-        let id = 1;
-        customers.forEach((c) => {
-            // 고객마다 4~7개의 정보 유형을 보유 (생년월일·전자우편은 기본 보유)
-            const pool = INFO_TYPES.slice();
-            const count = 4 + Math.floor(rand() * 4);
-            const picked = new Set([6, 7]);
-            while (picked.size < count) picked.add(pool[Math.floor(rand() * pool.length)].infoTypeId);
-            [...picked].sort((a, b) => a - b).forEach((typeId) => {
-                const t = INFO_TYPES.find((x) => x.infoTypeId === typeId);
-                list.push({
-                    infoId: id++,
-                    customerId: c.customerId,
-                    infoTypeId: typeId,
-                    value: fakeValue(t.typeName, c, rand),
-                    registeredAt: c.registeredAt,
-                    deleted: false,             // 파기 승인 시 true (원문은 null 처리)
-                });
-            });
-        });
-        return list;
-    }
-
     /** 접근 기록 생성 — 평범한 업무 패턴 + 시연용 이상행위 몇 건 */
-    function buildAccessLogs(users, customers, infos, rand) {
+
+    /** 고객 단위 접근 기록 시연 데이터 */
+    function buildAccessLogs(users, customers, rand) {
         const logs = [];
-        const typeOf = (info) => INFO_TYPES.find((t) => t.infoTypeId === info.infoTypeId);
-        const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
-        /** 특정 직원이 '업무 범위 안에서' 열람할 만한 정보를 하나 고른다 */
-        function pickInfoInScope(user, onlyTypes) {
-            const scope = onlyTypes || DEPT_SCOPE[user.department];
-            for (let i = 0; i < 50; i++) {
-                const c = pick(customers);
-                const cand = infos.filter((x) => x.customerId === c.customerId && scope.includes(typeOf(x).typeName));
-                if (cand.length) return cand[Math.floor(rand() * cand.length)];
-            }
-            return infos[0];
-        }
+        const pick = (arr) =>
+            arr[Math.floor(rand() * arr.length)];
 
-        function push(user, info, action, date, extra) {
-            logs.push({
-                userId: user.userId,
-                infoId: info.infoId,
-                customerId: info.customerId,
-                actionType: action,
-                accessReason: (extra && extra.reason !== undefined) ? extra.reason : pick(REASON_PRESETS),
-                accessedAt: toLocalISO(date),
-                ipAddress: (extra && extra.ip) || `10.20.${user.userId}.${10 + user.userId}`,
-                deviceInfo: (extra && extra.device) || 'Windows 11 / Chrome',
-            });
-        }
+        const employees = users.filter(
+            (u) => u.role === 'EMPLOYEE'
+        );
 
-        const employees = users.filter((u) => u.role === 'EMPLOYEE');
         const now = new Date();
 
-        // (1) 최근 14일, 평범한 근무 패턴
+        function push(user, customer, action, date, extra = {}) {
+            logs.push({
+                userId: user.userId,
+                customerId: customer.customerId,
+                actionType: action,
+                accessReason: extra.reason || pick(REASON_PRESETS),
+                accessedAt: toLocalISO(date),
+                deviceInfo: extra.device || 'Windows 11 / Chrome'
+            });
+        }
+
+        // 1. 최근 14일 정상 업무 기록
         for (let day = 13; day >= 0; day--) {
-            const base = at(day, 0, 0);
-            const weekend = base.getDay() === 0 || base.getDay() === 6;
-            employees.forEach((u) => {
-                const cnt = weekend ? 0 : 5 + Math.floor(rand() * 12);   // 정상 직원은 주말 근무 없음
-                for (let k = 0; k < cnt; k++) {
-                    const h = 9 + Math.floor(rand() * 9);            // 09~17시
-                    const d = at(day, h, Math.floor(rand() * 60), Math.floor(rand() * 60));
-                    if (d > now) continue;                           // 미래 시각은 만들지 않음
+            const weekend = [0, 6].includes(
+                at(day, 0, 0).getDay()
+            );
+
+            employees.forEach((user) => {
+                const count = weekend
+                    ? 0
+                    : 5 + Math.floor(rand() * 12);
+
+                for (let k = 0; k < count; k++) {
+                    const date = at(
+                        day,
+                        9 + Math.floor(rand() * 9),
+                        Math.floor(rand() * 60),
+                        Math.floor(rand() * 60)
+                    );
+
+                    if (date > now) continue;
+
                     const r = rand();
-                    const action = r < 0.86 ? 'VIEW' : r < 0.97 ? 'EDIT' : 'DOWNLOAD';
-                    push(u, pickInfoInScope(u), action, d);
+
+                    const action =
+                        r < 0.86 ? 'VIEW' :
+                        r < 0.97 ? 'EDIT' : 'DOWNLOAD';
+
+                    push(
+                        user,
+                        pick(customers),
+                        action,
+                        date
+                    );
                 }
             });
         }
 
-        // (2) 시연용 이상행위 ----------------------------------------------------
-        const u = (name) => users.find((x) => x.username === name);
-        const highTypes = ['주민번호', '신용카드번호', '계좌번호'];
+        const byUsername = (name) =>
+            users.find((u) => u.username === name);
 
-        // ① 박직원(emp002): 2일 전 밤 23시, 외부 IP·모바일로 고민감 정보 연속 열람 (15초 간격)
-        //    → 업무시간 외(abnormal_time) + 단시간 연속(rapid_access) + 범위 밖(cross_department)
+        // 2. 박직원: 업무시간 외 연속 열람
         for (let k = 0; k < 14; k++) {
-            const when = new Date(at(2, 23, 5).getTime() + k * 15 * 1000);
-            push(u('emp002'), pickInfoInScope(u('emp002'), highTypes), 'VIEW',
-                 when, { ip: '175.223.14.77', device: 'Android / Mobile Chrome', reason: '확인' });
+            const date = new Date(
+                at(2, 23, 5).getTime() + k * 15000
+            );
+
+            push(
+                byUsername('emp002'),
+                pick(customers),
+                'VIEW',
+                date,
+                {
+                    device: 'Android / Mobile Chrome',
+                    reason: '확인'
+                }
+            );
         }
 
-        // ② 정직원(emp004): 최근 평일 14시, 4분 동안 주민번호·계좌번호 12건 다운로드
-        //    → 대량 다운로드(bulk_download) + 단시간 연속(rapid_access)
-        const d2 = weekdayOffset(1);
+        // 3. 정직원: 단시간 대량 다운로드
+        const day = weekdayOffset(1);
+
         for (let k = 0; k < 12; k++) {
-            const when = new Date(at(d2, 14, 0).getTime() + k * 20 * 1000);   // 20초 간격
-            push(u('emp004'), pickInfoInScope(u('emp004'), ['주민번호', '계좌번호']), 'DOWNLOAD',
-                 when, { reason: '대출 심사 서류 확인' });
+            const date = new Date(
+                at(day, 14, 0).getTime() + k * 20000
+            );
+
+            push(
+                byUsername('emp004'),
+                pick(customers),
+                'DOWNLOAD',
+                date
+            );
         }
-        // 같은 날 조회도 많게 → 일일 과다 접근(excessive_access)
+
+        // 4. 정직원: 과도한 조회
         for (let k = 0; k < 24; k++) {
-            push(u('emp004'), pickInfoInScope(u('emp004')), 'VIEW', at(d2, 10 + Math.floor(k / 6), (k * 9) % 60));
+            push(
+                byUsername('emp004'),
+                pick(customers),
+                'VIEW',
+                at(
+                    day,
+                    10 + Math.floor(k / 6),
+                    (k * 9) % 60
+                )
+            );
         }
 
-        // ③ 한직원(emp005, 콜센터): 업무 범위 밖인 여권번호·카드번호 열람
-        for (let k = 0; k < 5; k++) {
-            push(u('emp005'), pickInfoInScope(u('emp005'), ['여권번호', '신용카드번호']), 'VIEW',
-                 at(weekdayOffset(3), 15, 10 + k * 7), { reason: '민원 처리' });
-        }
+        // 오래된 순으로 정렬 후 로그 번호 부여
+        logs.sort((a, b) =>
+            a.accessedAt.localeCompare(b.accessedAt)
+        );
 
-        // 시간순 정렬 후 log_id 부여 (AUTO_INCREMENT 와 동일하게 오래된 것이 작은 번호)
-        logs.sort((a, b) => a.accessedAt.localeCompare(b.accessedAt));
-        logs.forEach((l, i) => { l.logId = i + 1; });
+        logs.forEach((log, i) => {
+            log.logId = i + 1;
+        });
+
         return logs;
     }
 
-    function buildDeletionRequests(infos) {
-        const findInfo = (custId, typeId) =>
-            infos.find((x) => x.customerId === custId && x.infoTypeId === typeId) ||
-            infos.find((x) => x.customerId === custId);
-        const rows = [
-            // [고객ID, 유형ID, 요청자, 사유, 상태, 며칠 전]
-            [3, 2, 2, '고객 탈회로 인한 보관 기간 만료', 'PENDING', 0],
-            [8, 4, 4, '카드 해지 후 5년 경과', 'PENDING', 1],
-            [12, 3, 5, '대출 상환 완료, 보관 사유 소멸', 'PENDING', 2],
-            [5, 5, 2, '고객 파기 요청 (민원 접수 2026-11)', 'DELETED', 6],
-            [9, 1, 3, '중복 등록된 정보 정리', 'REJECTED', 8],
-        ];
-        return rows.map((r, i) => {
-            const info = findInfo(r[0], r[1]);
-            const req = {
-                requestId: i + 1,
-                infoId: info.infoId,
-                customerId: info.customerId,
-                requestedBy: r[2],
-                deletionReason: r[3],
-                status: r[4],
-                approvedBy: null,
-                requestedAt: toLocalISO(at(r[5], 11, 20)),
-                approvedAt: null,
-                deletedAt: null,
-                rejectionReason: null,
-            };
-            if (r[4] === 'DELETED') {
-                req.approvedBy = 1;
-                req.approvedAt = toLocalISO(at(r[5] - 1, 9, 40));
-                req.deletedAt = req.approvedAt;
-                info.deleted = true;
-                info.value = null;
-            }
-            if (r[4] === 'REJECTED') {
-                req.approvedBy = 1;
-                req.approvedAt = toLocalISO(at(r[5] - 1, 10, 5));
-                req.rejectionReason = '법정 보관 기간(5년) 미경과';
-            }
-            return req;
-        });
-    }
+
 
     function buildAudits() {
         return [
@@ -355,70 +467,75 @@
                 auditNotes: '정기 점검. 특이사항 없음.',
                 auditedAt: toLocalISO(at(7, 17, 45)), auditedBy: 1,
             },
-            {
-                auditId: 3, userId: 6,
-                auditPeriodStart: toLocalISO(at(3, 0, 0)), auditPeriodEnd: toLocalISO(at(2, 0, 0)),
-                auditType: 'ALERT', accessCount: 5, alertFlags: { cross_department: 5 },
-                auditNotes: '콜센터 업무 범위 밖(여권번호, 카드번호) 열람 확인. 본인 소명 요청함.',
-                auditedAt: toLocalISO(at(2, 10, 0)), auditedBy: 1,
-            },
         ];
     }
 
     /** 전체 초기 DB 생성 */
     function seed() {
         const rand = createRng(20261117);
+
+        // 기존 직원 및 고객 데이터 유지
         const users = buildUsers();
         const customers = buildCustomers();
-        const personalInfo = buildPersonalInfo(customers, rand);
-        const deletionRequests = buildDeletionRequests(personalInfo);
-        const accessLogs = buildAccessLogs(users, customers, personalInfo.filter((x) => !x.deleted), rand);
+
+        // 고객 단위 접근 기록 생성
+        const accessLogs = buildAccessLogs(
+            users,
+            customers,
+            rand
+        );
+
+        // 관리자 감사 기록
         const audits = buildAudits();
+
         return {
-            version: 1,
+            version: 2,
             seededAt: toLocalISO(new Date()),
-            users, customers, infoTypes: INFO_TYPES, personalInfo,
-            accessLogs, deletionRequests, audits,
+
+            // 실제 사용하는 데이터
+            users,
+            customers,
+            accessLogs,
+            audits,
+
             // AUTO_INCREMENT 흉내
             seq: {
+                customer: Math.max(
+                    0,
+                    ...customers.map(c => c.customerId)
+                ) + 1,
+
                 log: accessLogs.length + 1,
-                request: deletionRequests.length + 1,
-                audit: audits.length + 1,
-            },
+
+                audit: Math.max(
+                    0,
+                    ...audits.map(a => a.auditId)
+                ) + 1
+            }
         };
     }
+
 
     /* ------------------------------------------------------------------
      * 저장 / 불러오기
      * ------------------------------------------------------------------ */
     let cache = null;
 
-    function load() {
-        if (cache) return cache;
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) cache = JSON.parse(raw);
-        } catch (e) {
-            console.warn('[MockDB] 저장된 데이터를 읽지 못해 새로 생성합니다.', e);
-        }
-        // 목데이터는 '생성한 날' 기준 최근 14일로 만들어지므로,
-        // 날짜가 바뀌면 새로 생성해서 대시보드·이상탐지가 항상 '최근 기록'을 보여주게 함
-        // (그날 직접 남긴 열람 기록·권한 변경은 다음 날 초기화됩니다)
-        const today = toLocalISO(new Date()).slice(0, 10);
-        const stale = cache && (!cache.seededAt || cache.seededAt.slice(0, 10) !== today);
-        if (!cache || cache.version !== 1 || stale) {
-            if (stale) console.info('[MockDB] 날짜가 바뀌어 목데이터를 새로 생성합니다.');
-            cache = seed();
-            save();
-        }
-        return cache;
-    }
-
+    // 현재 Mock DB 데이터를 localStorage에 저장
     function save() {
+        if (!cache) return;
+
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(cache)
+            );
         } catch (e) {
-            console.warn('[MockDB] localStorage 저장 실패 (시크릿 모드일 수 있음)', e);
+            console.error(
+                '[MockDB] 데이터 저장 실패',
+                e
+            );
+            throw e;
         }
     }
 
@@ -428,11 +545,44 @@
         return cache;
     }
 
+
+    function load() {
+        if (cache) return cache;
+
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+
+            if (raw) {
+                cache = JSON.parse(raw);
+            }
+        } catch (e) {
+            console.warn(
+                '[MockDB] 저장된 데이터 읽기 실패',
+                e
+            );
+            cache = null;
+        }
+
+        // 데이터 구조가 다르면 새 버전으로 초기화
+        if (!cache || cache.version !== 2) {
+            cache = seed();
+            save();
+        }
+
+        return cache;
+    }
+
     // 다른 탭(예: 직원 포털)에서 DB가 바뀌면 캐시를 버려서 관리자 화면에 즉시 반영
     window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY) cache = null;
     });
 
     /* 외부 공개 */
-    window.MockDB = { load, save, reset, toLocalISO, DEPT_SCOPE, REASON_PRESETS, INFO_TYPES };
+    window.MockDB = {
+    load,
+    save,
+    reset,
+    toLocalISO,
+    REASON_PRESETS
+    };
 })();
